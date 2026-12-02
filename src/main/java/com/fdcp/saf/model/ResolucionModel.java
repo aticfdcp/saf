@@ -42,9 +42,12 @@ public class ResolucionModel extends BaseEntity{
 	@Column(name="descriptor", columnDefinition = "LONGTEXT")
     private String descriptor;
 	
+	@Column(name="detalle", columnDefinition = "LONGTEXT")
+    private String detalle;
+	
 	
 	@ManyToOne
-	@JoinColumn(name = "id_entidad")
+	@JoinColumn(name = "id_entidad", nullable = false)
 	private EntidadModel entidad;
 		
 }

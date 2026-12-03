@@ -48,7 +48,8 @@ public class authenticationServiceImpl implements authenticationService{
 		if(usuario.getEstado()) {
 			response.setIdUsuario(usuario.getId());
 			response.setCorreo(usuario.getCorreo());
-		
+			response.setNombre(usuario.getNombre());
+			
 			UserDto user = new UserDto();
 			
 			user.setUsername(response.getCorreo());

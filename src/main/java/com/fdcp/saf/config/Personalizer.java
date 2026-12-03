@@ -23,7 +23,7 @@ public class Personalizer {
 	}
 
 	public String normalizerName(String value) {
-		return value != null ? name(value) : null;
+		return value.trim().toUpperCase();
 	}
 
 	private String name(String value) {

@@ -1,6 +1,8 @@
 package com.fdcp.saf.enums;
 
 public enum Estado {
-	TIPO,
+	CARRERA,
+	UNIDAD,
+	PROGRAMA,
 
 }

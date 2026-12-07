@@ -76,14 +76,14 @@ public class Personalizer {
 		return String.format("%06d", numero);
 	}
 
-	public LocalDateTime getFecha(String fecha) {
+	public String getFecha(String fecha) {
 		DateTimeFormatter formateador = new DateTimeFormatterBuilder()
 				.appendOptional(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
 				.appendOptional(DateTimeFormatter.ofPattern("yyyy-MM-dd")).toFormatter();
 
 		LocalDate fechaBase = LocalDate.parse(fecha, formateador);
 		LocalDateTime fechaFinal = fechaBase.atStartOfDay();
-		return fechaFinal;
+		return fechaFinal.toString();
 	}
 
 }

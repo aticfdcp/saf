@@ -21,6 +21,12 @@ import lombok.Setter;
 @Table(name = "resolucion")
 public class ResolucionModel extends BaseEntity{
 	
+	@Column(name="archivo")
+    private String archivo;
+	
+	@Column(name="fecha")
+    private String fecha;
+	
 	@Column(name="numero")
     private String numero;
 	
@@ -45,9 +51,16 @@ public class ResolucionModel extends BaseEntity{
 	@Column(name="detalle", columnDefinition = "LONGTEXT")
     private String detalle;
 	
+	@Column(name="fisico", columnDefinition = "LONGTEXT")
+    private String fisico;
+	
 	
 	@ManyToOne
 	@JoinColumn(name = "id_entidad", nullable = false)
 	private EntidadModel entidad;
+	
+	@ManyToOne
+	@JoinColumn(name = "id_carpeta", nullable = false)
+	private CarpetaModel carpeta;
 		
 }

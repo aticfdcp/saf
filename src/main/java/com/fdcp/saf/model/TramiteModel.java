@@ -31,18 +31,5 @@ public class TramiteModel extends StatusEntity{
 	
 	@Column(name="token")
     private String token;
-	
-	@ManyToOne
-	@JoinColumn(name = "id_entidad", nullable = false)
-	private EntidadModel entidad;
-	
-	// Trámite superior
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "tramite_padre")
-    private TramiteModel tramitePadre;
-    
- // Trámites dependientes
-    @OneToMany(mappedBy = "tramitePadre")
-    private List<TramiteModel> subtramites = new ArrayList<>();
 
 }

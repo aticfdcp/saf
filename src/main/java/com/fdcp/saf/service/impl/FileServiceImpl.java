@@ -86,7 +86,9 @@ public class FileServiceImpl implements FileService {
 			throw new RuntimeException("Archivo vacío");
 
 		String contentType = file.getContentType();
+		
 		String baseName = String.valueOf(System.currentTimeMillis());
+		
 		Path rutaBase = Paths.get(this.uploadDir).resolve("document");
 		
 		Path rutaImage = Paths.get(this.uploadDir).resolve("document\\image");
@@ -102,6 +104,7 @@ public class FileServiceImpl implements FileService {
 
 			// 1. Guardar el PDF original
 			Path carpetaPdf = rutaBase.resolve("pdf");
+			
 			Files.createDirectories(carpetaPdf);
 			Path rutaPdfOriginal = carpetaPdf.resolve(baseName + ".pdf");
 			file.transferTo(rutaPdfOriginal.toFile());
@@ -118,77 +121,11 @@ public class FileServiceImpl implements FileService {
 
 			return baseName;
 
-		} else if ("image/jpeg".equals(contentType) || "image/png".equals(contentType)) {
-
-			// =================================================================
-			// PIPELINE B: Imagen -> Tamaños -> Convertir a PDF -> Guardar PDF
-			// =================================================================
-			String extension = "jpg";
-			
-			byte[] bytesImagen = file.getBytes();
-			
-			// 1. Procesar y guardar en las subcarpetas de tamaños
-			procesarYGuardarImagenes(file, anchos, baseName, extension, rutaImage);
-
-			// 2. Convertir la imagen original a PDF y guardarla
-			Path carpetaPdfResultante = rutaBase.resolve("pdf");
-			Files.createDirectories(carpetaPdfResultante);
-			Path rutaPdfDestino = carpetaPdfResultante.resolve(baseName + ".pdf");
-
-			try (InputStream is = new ByteArrayInputStream(bytesImagen)) {
-				convertirImagenAPdf(is, rutaPdfDestino);
-			}
-			return baseName;
-
 		} else {
-			throw new RuntimeException("Tipo de archivo no permitido (Solo JPG, PNG o PDF)");
+			throw new RuntimeException("Tipo de archivo no permitido (Solo PDF)");
 		}
 	}
 
-	/**
-	 * Método helper para redimensionar y guardar imágenes usando Thumbnailator
-	 * desde un InputStream
-	 */
-	private void procesarYGuardarImagenes(MultipartFile file, int[] anchos, String baseName, String extension, Path rutaBase)
-			throws IOException {
-
-		for (int ancho : anchos) {
-			Path carpetaDimension = rutaBase.resolve(String.valueOf(ancho));
-			Files.createDirectories(carpetaDimension);
-			Path rutaDestino = carpetaDimension.resolve(baseName + "." + extension);
-
-			Thumbnails.of(file.getInputStream()).size(ancho, ancho).keepAspectRatio(true)
-					.outputFormat(extension).toFile(rutaDestino.toFile());
-		}
-	}
-
-	/**
-	 * Método helper para envolver una imagen dentro de un documento PDF de su mismo
-	 * tamaño
-	 */
-	private void convertirImagenAPdf(InputStream imagenStream, Path rutaPdfDestino) throws IOException {
-		try (PDDocument document = new PDDocument()) {
-			// Thumbnailator nos ayuda a leer el stream fácilmente
-			BufferedImage bimg = Thumbnails.of(imagenStream).scale(1.0).asBufferedImage();
-
-			// Crear una página del mismo tamaño en puntos que la imagen (1 px = 1 punto
-			// base)
-			PDPage page = new PDPage(new PDRectangle(bimg.getWidth(), bimg.getHeight()));
-			document.addPage(page);
-
-			// Crear el objeto de imagen para PDFBox (convertido a JPEG internamente para
-			// comprimir)
-			PDImageXObject pdImage = JPEGFactory.createFromImage(document, bimg);
-
-			// Dibujar la imagen en el PDF
-			try (PDPageContentStream contentStream = new PDPageContentStream(document, page)) {
-				contentStream.drawImage(pdImage, 0, 0, bimg.getWidth(), bimg.getHeight());
-			}
-
-			document.save(rutaPdfDestino.toFile());
-		}
-	}
-	
 	private void procesarYGuardarImagenesPdf(Object source, int[] anchos, String baseName, String extension, Path rutaBase) throws IOException {
 	    for (int ancho : anchos) {
 	        Path carpetaDimension = rutaBase.resolve(String.valueOf(ancho));

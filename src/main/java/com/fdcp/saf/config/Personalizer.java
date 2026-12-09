@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
-import java.util.List;
+import java.util.Locale;
 
 public class Personalizer {
 
@@ -83,7 +83,20 @@ public class Personalizer {
 
 		LocalDate fechaBase = LocalDate.parse(fecha, formateador);
 		LocalDateTime fechaFinal = fechaBase.atStartOfDay();
-		return fechaFinal.toString();
+		return fechaFinal.toString().split("T")[0];
+	}
+	
+	public String getFechaLiteral (String fechaTexto ) {
+		LocalDate fecha = LocalDate.parse(fechaTexto);
+
+        // 2. Definir el patrón de salida y el idioma español
+        Locale espanol = new Locale("es", "ES");
+        DateTimeFormatter formatoLiteral = DateTimeFormatter.ofPattern("d 'de' MMMM 'del' yyyy", espanol);
+
+        // 3. Aplicar el formato
+        String fechaResultado = fecha.format(formatoLiteral);
+        
+        return fechaResultado;
 	}
 
 }

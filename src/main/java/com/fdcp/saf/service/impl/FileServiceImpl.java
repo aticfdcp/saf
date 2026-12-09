@@ -1,7 +1,6 @@
 package com.fdcp.saf.service.impl;
 
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -10,12 +9,8 @@ import java.nio.file.Paths;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
-import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,6 +21,8 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import net.coobird.thumbnailator.Thumbnails;
 import net.coobird.thumbnailator.geometry.Positions;
+import net.sourceforge.tess4j.Tesseract;
+import net.sourceforge.tess4j.TesseractException;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +30,12 @@ public class FileServiceImpl implements FileService {
 
 	@Value("${app.upload.dir}")
 	private String uploadDir;
+
+	@Value("${app.ocr.tessdata-path:./tessdata}")
+	private String tessdataPath;
+
+	@Value("${app.ocr.language:spa+eng}")
+	private String ocrLanguage;
 
 	@Transactional
 	public String createProfile(MultipartFile file) throws IOException {
@@ -78,14 +81,19 @@ public class FileServiceImpl implements FileService {
 		// Retornamos solo el nombre del archivo
 		return nombreArchivo;
 	}
-
+	
+	public record ResultadoDocumento(String baseName, String textoPrimeraPagina) {
+	}
+	
+	@Override
 	@Transactional
-	public String createDocument(MultipartFile file) throws IOException {
+	public ResultadoDocumento createDocument(MultipartFile file) throws IOException {
 
 		if (file.isEmpty())
 			throw new RuntimeException("Archivo vacío");
 
 		String contentType = file.getContentType();
+		String textoExtraido = "";
 		
 		String baseName = String.valueOf(System.currentTimeMillis());
 		
@@ -104,10 +112,10 @@ public class FileServiceImpl implements FileService {
 
 			// 1. Guardar el PDF original
 			Path carpetaPdf = rutaBase.resolve("pdf");
-			
 			Files.createDirectories(carpetaPdf);
 			Path rutaPdfOriginal = carpetaPdf.resolve(baseName + ".pdf");
 			file.transferTo(rutaPdfOriginal.toFile());
+			
 
 			// 2. Renderizar la primera página del PDF a BufferedImage
 			try (PDDocument document = Loader.loadPDF(rutaPdfOriginal.toFile())) {
@@ -117,9 +125,22 @@ public class FileServiceImpl implements FileService {
 
 				// 3. Procesar y guardar en los diferentes tamaños (como JPG)
 				procesarYGuardarImagenesPdf(bufferedImage, anchos, baseName, "jpg", rutaImage);
+				
+				// Intento A: texto embebido en la página 1 (PDFBox usa numeración 1-based en
+				// PDFTextStripper)
+				
+				PDFTextStripper stripper = new PDFTextStripper();
+				stripper.setStartPage(1);
+				stripper.setEndPage(1);
+				textoExtraido = stripper.getText(document);
+				
+				if (textoExtraido == null || textoExtraido.trim().length() < 10) {
+					textoExtraido = extraerTextoConOcr(bufferedImage);
+				}
 			}
 
-			return baseName;
+			String textoLimpio = (textoExtraido != null) ? textoExtraido.trim() : "";
+			return new ResultadoDocumento(baseName, textoLimpio);
 
 		} else {
 			throw new RuntimeException("Tipo de archivo no permitido (Solo PDF)");
@@ -141,4 +162,16 @@ public class FileServiceImpl implements FileService {
 	               .toFile(rutaDestino.toFile());
 	    }
 	}
+	
+	private String extraerTextoConOcr(BufferedImage image) {
+		try {
+			Tesseract tesseract = new Tesseract();
+			tesseract.setDatapath(tessdataPath);
+			tesseract.setLanguage(ocrLanguage);
+			return tesseract.doOCR(image);
+		} catch (TesseractException e) {
+			throw new RuntimeException("Error al ejecutar OCR en la primera página del PDF", e);
+		}
+	}
+
 }

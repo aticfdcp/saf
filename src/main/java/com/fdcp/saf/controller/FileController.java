@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.fdcp.saf.service.FileService;
+import com.fdcp.saf.service.impl.FileServiceImpl.ResultadoDocumento;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,7 +30,7 @@ public class FileController {
 	}
 	
 	@PostMapping("/createDocument")
-	public ResponseEntity<String> createDocument(@RequestParam(value = "file") MultipartFile file){
+	public ResponseEntity<ResultadoDocumento> createDocument(@RequestParam(value = "file") MultipartFile file){
 		try {
 			return new ResponseEntity<>(this.fileService.createDocument(file) ,HttpStatus.OK);
 		}catch (Exception e) {
